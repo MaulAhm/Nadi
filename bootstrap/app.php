@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Di belakang proxy HTTPS (Railway): percaya header X-Forwarded-* agar URL dan cookie memakai https.
+        $middleware->trustProxies(at: '*');
         $middleware->web(append: [HandleInertiaRequests::class]);
         $middleware->alias(['not.employee' => NotEmployee::class]);
         $middleware->redirectGuestsTo('/masuk');
