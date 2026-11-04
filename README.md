@@ -156,4 +156,5 @@ Dua titik yang paling mungkin bermasalah: versi PHP (rangka Laravel terbaru bisa
 ganti tag `dunglas/frankenphp:1-php8.4`) dan `npm run build` (ini kompilasi pertama untuk file Vue).
 Setelah deploy pertama berhasil, sebaiknya commit proyek Laravel lengkap agar versi Laravel tidak ikut berubah tiap build.
 #   N a d i 2  
+ #   N a d i 2  
  
