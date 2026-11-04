@@ -121,3 +121,39 @@ Kode node Code sudah dijalankan dengan data uji (batas 25/24, 19/18, 13/12, skor
 File workflow JSON, kode Laravel, dan halaman Vue **belum** dijalankan di n8n/PHP/browser.
 Bila impor ditolak atau node menampilkan galat, buat tiga node itu manual dengan isi dari
 `n8n/predict.code.js`. Tes Laravel ada di `tests/Feature/PredictionTest.php` (memakai `Http::fake`, tidak butuh n8n).
+
+## Deploy ke Railway
+
+Repo ini hanya lapisan Nadi, bukan proyek Laravel lengkap. `Dockerfile` membuat rangka Laravel
+segar saat build, menimpanya dengan kode ini, memasang paket, membangun aset Vue, dan menjalankannya
+dengan FrankenPHP. Tidak perlu PHP atau Composer di komputer Anda. Vercel tidak cocok (tidak menjalankan
+PHP, filesystem hanya-baca), jadi putuskan proyek Vercel-nya.
+
+1. **Push** seluruh isi folder ini ke akar repo GitHub (`Dockerfile`, `docker/`, `railway.toml`, `.gitignore`, dan seterusnya).
+2. Railway: **New Project > Deploy from GitHub repo**, pilih repo ini. Railway membaca `railway.toml` dan memakai Dockerfile.
+3. **Volume:** di service, tab *Settings* (atau klik kanan kanvas > Volume), tambah Volume dengan *Mount Path* `/data`.
+   Tanpa ini, database SQLite hilang setiap deploy ulang. Jalankan satu instance saja (jangan menambah replika).
+4. **Variables:** isi semua dari `.env.production.example`. Untuk `APP_KEY`:
+   - macOS/Linux/Git Bash: `echo "base64:$(openssl rand -base64 32)"`
+   - atau lewat Docker: `docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"`
+5. **Domain:** *Settings > Networking > Generate Domain*, lalu isi `APP_URL` dengan `https://domain-itu`. Deploy ulang.
+6. Buka `https://domain-itu/up` (harus tampil halaman sehat), lalu `/masuk` dan masuk sebagai `admin`.
+   Segera ganti kata sandi admin.
+
+Sekali jalan, container menjalankan `migrate` dan `db:seed` (aman diulang). Kata sandi admin hanya dipakai saat akun
+dibuat pertama kali; mengubah `NADI_ADMIN_PASSWORD` setelahnya tidak mengubah akun yang sudah ada.
+
+### n8n setelah online
+
+Nadi di Railway tidak bisa menjangkau `http://localhost:5678` milik Docker Desktop Anda. `N8N_PREDICT_URL`
+harus alamat publik: n8n Cloud, n8n yang di-deploy (Railway punya templat n8n), atau tunnel (Cloudflare Tunnel,
+ngrok) ke n8n lokal. Pakai *Production URL* (`.../webhook/predict`) dan pastikan workflow berstatus Active.
+
+### Status
+
+Dockerfile belum pernah dibangun (tidak ada Docker di lingkungan pembuatan). Bila build gagal, kirim log-nya.
+Dua titik yang paling mungkin bermasalah: versi PHP (rangka Laravel terbaru bisa meminta PHP lebih baru dari 8.4;
+ganti tag `dunglas/frankenphp:1-php8.4`) dan `npm run build` (ini kompilasi pertama untuk file Vue).
+Setelah deploy pertama berhasil, sebaiknya commit proyek Laravel lengkap agar versi Laravel tidak ikut berubah tiap build.
+#   N a d i 2  
+ 
