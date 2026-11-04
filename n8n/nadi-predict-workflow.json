@@ -1,0 +1,79 @@
+{
+  "name": "Nadi - Prediksi Kesehatan UMKM",
+  "nodes": [
+    {
+      "id": "223541cd-7d4f-486c-b22c-1e7232adfc2f",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6378bcf0-20dd-48aa-a67e-b86bf7681170",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "predict",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "39091584-7edc-4ba0-be72-f11054fd6cc8",
+      "name": "Validasi dan Hitung Prediksi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Prediksi kesehatan organisasi UMKM (aturan dari modul trigger node)\n// Data dari node Webhook ada di .body, bukan langsung di .json\nconst data = $input.first().json.body ?? {};\n\nconst factors = ['sumber_daya', 'kepemimpinan', 'lingkungan_kerja',\n                 'nilai_organisasi', 'stabilitas', 'kinerja'];\n\n// 1. Validasi input\nconst errors = [];\n\nif (!/^UMKM\\d{3}$/.test(String(data.id_umkm ?? ''))) {\n  errors.push('id_umkm harus berformat UMKMXXX (contoh: UMKM001)');\n}\n\nfor (const f of factors) {\n  const raw = data[f];\n  const v = Number(raw);\n  // Number('') bernilai 0 dan Number(null) bernilai 0, jadi kosong dicek terpisah\n  if (raw === undefined || raw === null || raw === '' || !Number.isInteger(v) || v < 1 || v > 5) {\n    errors.push(`${f} harus bilangan bulat antara 1-5`);\n  }\n}\n\nif (errors.length > 0) {\n  return [{ json: { success: false, errors } }];\n}\n\n// 2. Hitung total skor. Number() penting: formulir sering mengirim \"3\" sebagai teks,\n//    dan 0 + \"3\" menjadi \"03\", bukan 3.\nconst detail = {};\nlet totalSkor = 0;\nfor (const f of factors) {\n  detail[f] = Number(data[f]);\n  totalSkor += detail[f];\n}\n\n// 3. Tentukan status\nlet status, label, rekomendasi, warna;\nif (totalSkor >= 25) {\n  status = 'SANGAT_SEHAT';\n  label = 'Best Practice';\n  rekomendasi = 'Pertahankan kinerja! Jadikan UMKM ini sebagai role model.';\n  warna = '#10b981';\n} else if (totalSkor >= 19) {\n  status = 'SEHAT';\n  label = 'Perlu Perhatian';\n  rekomendasi = 'Kinerja sudah baik. Tingkatkan faktor yang masih di bawah rata-rata.';\n  warna = '#f59e0b';\n} else if (totalSkor >= 13) {\n  status = 'CUKUP_SEHAT';\n  label = 'Perlu Intervensi';\n  rekomendasi = 'Perlu perbaikan signifikan pada 1-2 faktor kesehatan organisasi.';\n  warna = '#ef4444';\n} else {\n  status = 'KURANG_SEHAT';\n  label = 'Prioritas Intervensi';\n  rekomendasi = 'Prioritas intervensi! Segera konsultasi dengan pendamping UMKM.';\n  warna = '#b91c1c';\n}\n\nreturn [{\n  json: {\n    success: true,\n    data: {\n      id_umkm: data.id_umkm,\n      total_skor: totalSkor,\n      status,\n      label,\n      rekomendasi,\n      warna,\n      detail_per_faktor: detail,\n    },\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "0e47b976-61e0-45d0-a8c4-ba2b6229e9b4",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": "={{ $json.success ? 200 : 400 }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validasi dan Hitung Prediksi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validasi dan Hitung Prediksi": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

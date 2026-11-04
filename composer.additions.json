@@ -1,0 +1,7 @@
+{
+    "note": "Paket tambahan di atas Laravel baru. Jalankan: composer require inertiajs/inertia-laravel barryvdh/laravel-dompdf",
+    "require": {
+        "inertiajs/inertia-laravel": "^2.0",
+        "barryvdh/laravel-dompdf": "^3.0"
+    }
+}
