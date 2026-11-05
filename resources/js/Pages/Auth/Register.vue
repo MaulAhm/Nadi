@@ -8,6 +8,8 @@ const submit = () => form.post('/daftar', { onFinish: () => form.reset('password
 
 <template>
     <Head title="Buat akun pemilik" />
+    <h1>Buat akun pemilik</h1>
+    <p class="lead">Setelah ini Anda mendaftarkan usaha dan menambahkan akun karyawan.</p>
     <form @submit.prevent="submit">
         <Field label="Nama pengguna" id="username" :error="form.errors.username" hint="Dipakai untuk masuk.">
             <input id="username" v-model="form.username" type="text" autocomplete="username" required />

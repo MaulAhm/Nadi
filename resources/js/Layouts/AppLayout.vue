@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import Logo from '../Components/Logo.vue';
 
 const page = usePage();
 const auth = computed(() => page.props.auth);
@@ -29,7 +30,7 @@ const logout = () => router.post('/keluar');
 <template>
     <header class="topbar">
         <div class="topbar-inner">
-            <Link href="/" class="brand">Nadi</Link>
+            <Link href="/" class="brand"><Logo :size="28" /> Nadi</Link>
             <div class="who" v-if="auth">
                 <span>{{ auth.username }}<template v-if="auth.umkm">, {{ auth.umkm }}</template></span>
                 <button type="button" @click="logout">Keluar</button>

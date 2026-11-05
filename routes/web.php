@@ -4,11 +4,14 @@ use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FactorController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PredictionController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UmkmController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/', LandingController::class)->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
@@ -18,9 +21,6 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn () => redirect()->route(
-        auth()->user()->isEmployee() ? 'assessment.show' : 'dashboard'
-    ));
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
 
     // Semua peran

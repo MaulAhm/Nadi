@@ -155,6 +155,22 @@ Dockerfile belum pernah dibangun (tidak ada Docker di lingkungan pembuatan). Bil
 Dua titik yang paling mungkin bermasalah: versi PHP (rangka Laravel terbaru bisa meminta PHP lebih baru dari 8.4;
 ganti tag `dunglas/frankenphp:1-php8.4`) dan `npm run build` (ini kompilasi pertama untuk file Vue).
 Setelah deploy pertama berhasil, sebaiknya commit proyek Laravel lengkap agar versi Laravel tidak ikut berubah tiap build.
-#   N a d i 2  
- #   N a d i 2  
- 
+
+## Landing page dan desain baru
+
+- **Beranda publik** di `/` (`app/Http/Controllers/LandingController.php`, `resources/js/Pages/Landing.vue`).
+  Pengguna yang sudah masuk langsung dialihkan ke Ringkasan (pemilik, admin) atau Asesmen (karyawan).
+  Isi landing adalah HTML statis di dalam berkas Vue; ubah teksnya langsung di sana.
+- **Motif "nadi" (denyut):** satu garis denyut tergambar sekali saat beranda dibuka (dimatikan otomatis untuk
+  pengguna yang memilih mengurangi gerak), dan penggaris skor menjadi instrumen utama di beranda dan Ringkasan.
+- **Komponen baru:** `Logo`, `FactorIcon` (ikon enam faktor), `ScoreRing` (cincin skor di halaman Enam faktor).
+  Penggaris skor kini punya label angka di atas penunjuknya.
+- **Halaman masuk dan daftar** memakai tata letak dua panel (`Layouts/GuestLayout.vue`).
+- **Warna dan jarak** semuanya di bagian `:root` pada `resources/css/app.css`. Warna teks skor sengaja
+  lebih gelap dari warna batang (`--t-*` dan `--f-*`) agar terbaca di atas latar muda.
+- Angka pada kartu contoh di beranda (68, 84, 71, 52, 36) adalah data contoh dan diberi keterangan "bukan data nyata".
+  Jangan diganti dengan klaim statistik tanpa data sungguhan.
+
+Tampilan sudah diperiksa lewat tangkapan layar di lebar desktop dan ponsel memakai HTML statis dengan huruf pengganti
+(Bricolage Grotesque dan Instrument Sans dimuat dari Google Fonts saat berjalan sungguhan, jadi bentuk huruf akan sedikit berbeda).
+Kompilasi Vue dan alur Inertia belum dijalankan di sini.

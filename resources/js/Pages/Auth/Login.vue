@@ -8,6 +8,8 @@ const submit = () => form.post('/masuk', { onFinish: () => form.reset('password'
 
 <template>
     <Head title="Masuk" />
+    <h1>Masuk</h1>
+    <p class="lead">Gunakan nama pengguna dan kata sandi dari akun Anda.</p>
     <form @submit.prevent="submit">
         <Field label="Nama pengguna" id="username" :error="form.errors.username">
             <input id="username" v-model="form.username" type="text" autocomplete="username" autofocus required />
