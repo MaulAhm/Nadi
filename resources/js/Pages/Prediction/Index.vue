@@ -10,6 +10,10 @@ const errors = ref([]);
 const result = ref(null);
 
 const ready = computed(() => /^UMKM\d{3}$/.test(form.id_umkm) && props.factors.every((f) => form[f.key] !== null));
+// n8n versi modul hanya mengirim id_umkm, total_skor, status, label. Warna, rekomendasi, dan
+// rincian per faktor bersifat opsional, jadi halaman ini tidak boleh bergantung padanya.
+const fallbackColor = { SANGAT_SEHAT: '#10b981', SEHAT: '#f59e0b', CUKUP_SEHAT: '#ef4444', KURANG_SEHAT: '#b91c1c' };
+const accent = computed(() => result.value?.warna ?? fallbackColor[result.value?.status] ?? '#1b2559');
 const labelOf = (key) => props.factors.find((f) => f.key === key)?.label ?? key;
 const statusText = (s) => s.split('_').map((w) => w[0] + w.slice(1).toLowerCase()).join(' ');
 
@@ -83,18 +87,18 @@ async function submit() {
         </div>
     </form>
 
-    <section v-if="result" class="card" :style="{ borderLeft: `6px solid ${result.warna}` }" aria-live="polite">
+    <section v-if="result" class="card" :style="{ borderLeft: `6px solid ${accent}` }" aria-live="polite">
         <h2>Hasil untuk {{ result.id_umkm }}</h2>
         <div class="hero-score">
             <span class="hero-num" style="font-size: clamp(3.5rem, 10vw, 5.5rem)">{{ result.total_skor }}</span>
             <span class="hero-of">dari 30</span>
-            <span class="hero-status" :style="{ color: result.warna }">{{ result.label }}</span>
+            <span class="hero-status" :style="{ color: accent }">{{ result.label }}</span>
         </div>
         <p class="muted">Status: {{ statusText(result.status) }}</p>
-        <p><strong>{{ result.rekomendasi }}</strong></p>
+        <p v-if="result.rekomendasi"><strong>{{ result.rekomendasi }}</strong></p>
 
-        <h3 style="margin-top: 1.25rem">Skor per faktor</h3>
-        <div class="bars">
+        <h3 v-if="result.detail_per_faktor" style="margin-top: 1.25rem">Skor per faktor</h3>
+        <div v-if="result.detail_per_faktor" class="bars">
             <div v-for="(value, key) in result.detail_per_faktor" :key="key" class="bar-row">
                 <span class="name">{{ labelOf(key) }}</span>
                 <div class="bar-track"><span class="bar-fill" :style="{ width: value * 20 + '%' }"></span></div>

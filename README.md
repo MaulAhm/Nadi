@@ -174,3 +174,11 @@ Setelah deploy pertama berhasil, sebaiknya commit proyek Laravel lengkap agar ve
 Tampilan sudah diperiksa lewat tangkapan layar di lebar desktop dan ponsel memakai HTML statis dengan huruf pengganti
 (Bricolage Grotesque dan Instrument Sans dimuat dari Google Fonts saat berjalan sungguhan, jadi bentuk huruf akan sedikit berbeda).
 Kompilasi Vue dan alur Inertia belum dijalankan di sini.
+
+## Catatan: dua versi kode n8n
+
+Halaman Prediksi bekerja dengan dua bentuk balasan n8n:
+- versi modul KB-2 (Jobsheet 4): `data` berisi `id_umkm`, `total_skor`, `status`, `label`;
+- versi lengkap di `n8n/predict.code.js` repo ini: ditambah `warna`, `rekomendasi`, `detail_per_faktor`.
+
+Bila tiga field tambahan tidak ada, halaman memakai warna bawaan per status dan menyembunyikan rekomendasi serta rincian faktor.
