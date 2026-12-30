@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FactorController;
 use App\Http\Controllers\LandingController;
@@ -26,6 +27,7 @@ Route::middleware('auth')->group(function () {
     // Semua peran
     Route::get('/asesmen', [AssessmentController::class, 'show'])->name('assessment.show');
     Route::post('/asesmen', [AssessmentController::class, 'store'])->name('assessment.store');
+    Route::post('/chat', [ChatController::class, 'store'])->middleware('throttle:20,1')->name('chat.store');
 
     // Owner dan admin
     Route::middleware('not.employee')->group(function () {

@@ -1,0 +1,240 @@
+{
+  "name": "umkm-predict (Nadi + Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "predict",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7daf2171-7aad-4503-b3ee-fbd83b7eae47",
+      "name": "Webhook Predict",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        384
+      ],
+      "webhookId": "c35e0293-5055-4434-a42e-1559d93777bf"
+    },
+    {
+      "parameters": {},
+      "id": "cd8a171d-247d-464d-a3d0-a9012a0ad592",
+      "name": "Uji Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Data contoh dengan bentuk yang sama seperti kiriman webhook: isinya ada di .body\nreturn [{ json: { body: {\n  id_umkm: 'UMKM008', sumber_daya: 5, kepemimpinan: 4, lingkungan_kerja: 5,\n  nilai_organisasi: 5, stabilitas: 4, kinerja: 5\n} } }];\n"
+      },
+      "id": "e1e0900a-0013-4995-ad1c-f6be8e8f1d76",
+      "name": "Data Contoh",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sumber: modul KB-2 (2.3), Code node, mode Run Once for All Items\nconst b = $input.first().json.body ?? {};\nconst faktor = ['sumber_daya', 'kepemimpinan', 'lingkungan_kerja',\n                'nilai_organisasi', 'stabilitas', 'kinerja'];\nconst errors = [];\n \nif (!/^UMKM\\d{3}$/.test(b.id_umkm ?? '')) errors.push('id_umkm harus berformat UMKMxxx');\nfor (const f of faktor) {\n  const v = Number(b[f]);\n  if (!Number.isInteger(v) || v < 1 || v > 5) errors.push(f + ' harus bilangan bulat 1-5');\n}\nif (errors.length) return [{ json: { success: false, errors } }];\n \nconst total = faktor.reduce((s, f) => s + Number(b[f]), 0);\nlet status, label;\nif (total >= 25)      { status = 'SANGAT_SEHAT'; label = 'Best Practice'; }\nelse if (total >= 19) { status = 'SEHAT';        label = 'Perlu Perhatian'; }\nelse if (total >= 13) { status = 'CUKUP_SEHAT';  label = 'Perlu Intervensi'; }\nelse                  { status = 'KURANG_SEHAT'; label = 'Prioritas Intervensi'; }\n \nreturn [{ json: { success: true,\n  data: { id_umkm: b.id_umkm, total_skor: total, status, label } } }];\n"
+      },
+      "id": "486bb33f-d376-4ad9-8d6a-43272b884831",
+      "name": "Validasi dan Hitung",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "551bf632-8a29-4ead-a01a-371ff3651245",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "41a8d6f0-d8d9-4fad-b916-b9e504882f67",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "cb323ca7-40f9-480e-bd67-31376b176158",
+      "name": "Respon 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2496,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "0b8df7b9-783d-48c8-b6ef-37175f6976a9",
+      "name": "Respon 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2496,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "GANTI_CHAT_ID_TELEGRAM",
+        "text": "=Prediksi UMKM {{ $json.data.id_umkm }}\nTotal skor: {{ $json.data.total_skor }} dari 30\nStatus: {{ $json.data.status }} ({{ $json.data.label }})",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "b93b4e78-4fc7-4f7b-b46e-1dbae96648dc",
+      "name": "Kirim Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2752,
+        384
+      ],
+      "webhookId": "e513d648-8f0b-4001-89fa-b3b2c3364243",
+      "credentials": {
+        "telegramApi": {
+          "id": "0R0MJdL7NL4pqhZ2",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Predict": {
+      "main": [
+        [
+          {
+            "node": "Validasi dan Hitung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uji Manual": {
+      "main": [
+        [
+          {
+            "node": "Data Contoh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Contoh": {
+      "main": [
+        [
+          {
+            "node": "Validasi dan Hitung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validasi dan Hitung": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Respon 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respon 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respon 200": {
+      "main": [
+        [
+          {
+            "node": "Kirim Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "894b3cd5-e198-4ab5-80d9-66fbc798fe33",
+  "meta": {
+    "instanceId": "f5403a5c91e21b1065ae20e82652169d352e7860c421f066ae47740d3cd3f3bc"
+  },
+  "nodeGroups": [],
+  "id": "HVlDIGgaFo5H8Ex4",
+  "tags": []
+}

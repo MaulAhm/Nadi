@@ -2,10 +2,12 @@
 set -e
 cd /app
 
-# Berkas SQLite: di Railway letakkan di volume (mis. DB_DATABASE=/data/database.sqlite)
-DB="${DB_DATABASE:-/app/database/database.sqlite}"
-mkdir -p "$(dirname "$DB")"
-[ -f "$DB" ] || touch "$DB"
+# Berkas SQLite hanya dibuat bila DB_CONNECTION=sqlite (bawaan). Dengan PostgreSQL (mis. Neon) dilewati.
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+  DB="${DB_DATABASE:-/app/database/database.sqlite}"
+  mkdir -p "$(dirname "$DB")"
+  [ -f "$DB" ] || touch "$DB"
+fi
 
 # Migrasi dan data referensi aman dijalankan berulang (seeder memakai updateOrCreate/firstOrCreate)
 php artisan migrate --force

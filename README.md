@@ -122,39 +122,69 @@ File workflow JSON, kode Laravel, dan halaman Vue **belum** dijalankan di n8n/PH
 Bila impor ditolak atau node menampilkan galat, buat tiga node itu manual dengan isi dari
 `n8n/predict.code.js`. Tes Laravel ada di `tests/Feature/PredictionTest.php` (memakai `Http::fake`, tidak butuh n8n).
 
-## Deploy ke Railway
+## Deploy gratis: Render + Neon
 
-Repo ini hanya lapisan Nadi, bukan proyek Laravel lengkap. `Dockerfile` membuat rangka Laravel
-segar saat build, menimpanya dengan kode ini, memasang paket, membangun aset Vue, dan menjalankannya
-dengan FrankenPHP. Tidak perlu PHP atau Composer di komputer Anda. Vercel tidak cocok (tidak menjalankan
-PHP, filesystem hanya-baca), jadi putuskan proyek Vercel-nya.
+Syarat hosting gratis yang sebenarnya: server web boleh "tidur", tetapi **data tidak boleh hilang**. Render (paket gratis)
+tidak punya disk permanen, jadi SQLite di sana akan terhapus setiap deploy ulang atau restart. Karena itu data disimpan di
+**PostgreSQL gratis di Neon**, dan Render hanya menjalankan aplikasinya. Aplikasi sudah diuji jalan di PostgreSQL (migrasi,
+seeder, dan seluruh tes).
 
-1. **Push** seluruh isi folder ini ke akar repo GitHub (`Dockerfile`, `docker/`, `railway.toml`, `.gitignore`, dan seterusnya).
-2. Railway: **New Project > Deploy from GitHub repo**, pilih repo ini. Railway membaca `railway.toml` dan memakai Dockerfile.
-3. **Volume:** di service, tab *Settings* (atau klik kanan kanvas > Volume), tambah Volume dengan *Mount Path* `/data`.
-   Tanpa ini, database SQLite hilang setiap deploy ulang. Jalankan satu instance saja (jangan menambah replika).
-4. **Variables:** isi semua dari `.env.production.example`. Untuk `APP_KEY`:
-   - macOS/Linux/Git Bash: `echo "base64:$(openssl rand -base64 32)"`
-   - atau lewat Docker: `docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"`
-5. **Domain:** *Settings > Networking > Generate Domain*, lalu isi `APP_URL` dengan `https://domain-itu`. Deploy ulang.
-6. Buka `https://domain-itu/up` (harus tampil halaman sehat), lalu `/masuk` dan masuk sebagai `admin`.
-   Segera ganti kata sandi admin.
+Batas yang perlu diketahui (per Desember 2026, cek ulang di situs masing-masing): Render gratis tidur setelah ~15 menit tanpa
+pengunjung dan butuh sekitar satu menit untuk bangun; Neon gratis 1 GB per proyek dan komputenya juga tidur setelah 5 menit
+(bangun dalam beberapa detik).
 
-Sekali jalan, container menjalankan `migrate` dan `db:seed` (aman diulang). Kata sandi admin hanya dipakai saat akun
-dibuat pertama kali; mengubah `NADI_ADMIN_PASSWORD` setelahnya tidak mengubah akun yang sudah ada.
+1. **GitHub:** `git add . && git commit -m "..." && git push`. Pastikan `git status` tidak menampilkan `.env`
+   (sudah ada di `.gitignore`). Kunci API dan kata sandi hanya boleh diisi di panel hosting, tidak pernah di repo.
+2. **Neon:** buat proyek di neon.com. Klik **Connect**, *matikan* "Connection pooling", lalu salin connection string
+   (`postgresql://...neon.tech/neondb?sslmode=require`). Itu nilai `DB_URL`.
+3. **APP_KEY:** di komputer Anda jalankan `php artisan key:generate --show`, salin hasilnya (`base64:...`).
+4. **Render:** *New > Web Service*, hubungkan repo GitHub, *Language: Docker*, *Instance Type: Free*.
+   Di **Environment** isi semua variabel dari `.env.production.example` (termasuk `DB_CONNECTION=pgsql`, `DB_URL`,
+   `NADI_ADMIN_PASSWORD`, `GEMINI_API_KEY`). Di **Settings > Health Check Path** isi `/up`.
+5. Setelah deploy pertama selesai, salin alamat `https://....onrender.com` ke variabel `APP_URL`, simpan (Render deploy ulang).
+6. Buka `/up` (harus tampil sehat), lalu `/masuk` dan masuk sebagai `admin`. Segera ganti kata sandi admin.
+
+Build pertama lama (mengunduh paket PHP dan membangun aset Vue). Bila gagal, baca log build di Render.
+Bila `NADI_ADMIN_PASSWORD` belum diisi, container sengaja berhenti dengan pesan jelas, supaya repo publik tidak pernah
+menghasilkan akun admin dengan kata sandi bawaan.
+
+### Membuka database
+
+- **Di komputer Anda (SQLite):** file `database/database.sqlite`. Buka dengan *DB Browser for SQLite* (gratis), TablePlus,
+  atau DBeaver. Tanpa aplikasi tambahan: `php artisan db:show`, `php artisan db:table users`, atau `php artisan tinker`.
+- **Di hosting (Neon):** buka proyek di neon.com dan pakai **SQL Editor** atau tampilan tabel di browser. Bisa juga
+  memakai DBeaver, pgAdmin, atau TablePlus dengan connection string yang sama.
+  Connection string adalah kunci akses penuh ke data UMKM: jangan dibagikan, jangan di-commit.
+- Kata sandi pengguna tersimpan ter-hash, bukan teks asli.
 
 ### n8n setelah online
 
-Nadi di Railway tidak bisa menjangkau `http://localhost:5678` milik Docker Desktop Anda. `N8N_PREDICT_URL`
-harus alamat publik: n8n Cloud, n8n yang di-deploy (Railway punya templat n8n), atau tunnel (Cloudflare Tunnel,
-ngrok) ke n8n lokal. Pakai *Production URL* (`.../webhook/predict`) dan pastikan workflow berstatus Active.
+Nadi di Render tidak bisa menjangkau `http://localhost:5678` milik komputer Anda. `N8N_PREDICT_URL` harus alamat publik
+(*Production URL* `.../webhook/predict`, workflow berstatus Active). Pilihan, dari yang paling mudah:
+
+- **n8n di komputer + tunnel** (mis. `cloudflared tunnel --url http://localhost:5678`): gratis, tetapi hanya hidup selama
+  komputer dan tunnel menyala, dan alamat tunnel gratis berganti tiap dijalankan. Set juga `WEBHOOK_URL` di n8n ke alamat
+  publik itu agar *Production URL* yang ditampilkan benar.
+- **n8n Cloud:** ada masa uji gratis terbatas, setelah itu berbayar.
+- **n8n di server sendiri** (VPS atau Railway berbayar): aktif terus.
+
+Tanpa `N8N_PREDICT_URL`, halaman Prediksi menyatakan layanan belum diatur dan bagian lain Nadi tetap normal.
+
+Workflow Telegram dan pemantauan ada di `n8n/nadi-predict-telegram.json` dan `n8n/nadi-pemantauan.json`
+(ID chat Telegram dan alamat Nadi diganti placeholder `GANTI_...`; isi ulang setelah impor). Dua hal yang disarankan
+setelah impor: aktifkan **Header Auth** di node Webhook (nama header `X-Nadi-Secret`, nilai sama dengan
+`N8N_WEBHOOK_SECRET`), dan di workflow pemantauan atur jadwal (mis. tiap 10 menit) serta kirim Telegram hanya saat gagal.
+
+### Alternatif: Railway
+
+Railway tidak lagi gratis penuh (kredit uji sekali, lalu kredit bulanan kecil). Bila tetap dipakai: `railway.toml` sudah ada,
+tambah Volume di `/data` dan pakai `DB_CONNECTION=sqlite`, `DB_DATABASE=/data/database.sqlite`, atau arahkan ke Neon seperti di atas.
 
 ### Status
 
-Dockerfile belum pernah dibangun (tidak ada Docker di lingkungan pembuatan). Bila build gagal, kirim log-nya.
-Dua titik yang paling mungkin bermasalah: versi PHP (rangka Laravel terbaru bisa meminta PHP lebih baru dari 8.4;
-ganti tag `dunglas/frankenphp:1-php8.4`) dan `npm run build` (ini kompilasi pertama untuk file Vue).
-Setelah deploy pertama berhasil, sebaiknya commit proyek Laravel lengkap agar versi Laravel tidak ikut berubah tiap build.
+Dockerfile (termasuk driver `pdo_pgsql` yang baru ditambahkan) belum pernah dibangun di lingkungan pembuatan karena tidak ada
+Docker di sana. Aplikasi dan seeder sudah diuji di PostgreSQL 16 dan SQLite lewat tes otomatis. Bila build di Render gagal,
+kirim log-nya.
 
 ## Landing page dan desain baru
 
@@ -182,3 +212,28 @@ Halaman Prediksi bekerja dengan dua bentuk balasan n8n:
 - versi lengkap di `n8n/predict.code.js` repo ini: ditambah `warna`, `rekomendasi`, `detail_per_faktor`.
 
 Bila tiga field tambahan tidak ada, halaman memakai warna bawaan per status dan menyembunyikan rekomendasi serta rincian faktor.
+
+## Asisten AI pemandu (chatbot)
+
+Tombol **Tanya Nadi** di pojok kanan bawah (semua halaman setelah masuk) membuka chat yang menjawab cara memakai Nadi.
+
+- **Pengetahuannya** hanya berkas `resources/chatbot/panduan-nadi.md`. Ubah berkas itu setiap kali fitur Nadi berubah.
+  Asisten **tidak** membaca data usaha atau skor siapa pun, dan tidak punya alat yang bisa mengubah data.
+- **Kunci API hanya di server.** Browser hanya memanggil `POST /chat` (wajib login, dibatasi 20 pesan per menit, 500 karakter per pesan).
+- **Mengaktifkan (paling mudah, gratis): Google Gemini.** Buat kunci di https://aistudio.google.com/apikey, lalu di `.env`:
+
+  ```
+  CHATBOT_PROVIDER=gemini
+  GEMINI_API_KEY=kunci-anda
+  ```
+
+  Jalankan `php artisan config:clear`, lalu muat ulang halaman. Model bawaan `gemini-3.5-flash-lite`, bisa diganti dengan `GEMINI_MODEL`.
+  Paket gratis punya batas permintaan per menit dan per hari; cek batas terbaru di situs Google.
+- **Alternatif: Claude (berbayar).** `CHATBOT_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` (berawalan `sk-ant-`, dari konsol Anthropic,
+  bukan dari langganan chat), model dengan `CHATBOT_MODEL`. Di Railway isi variabel yang sama lalu deploy ulang.
+  Tanpa kunci, tombol tetap tampil dan chat menjawab "Asisten belum diaktifkan".
+- **Privasi:** pesan pengguna dikirim ke penyedia API. Widget meminta pengguna tidak menulis data pribadi atau kata sandi.
+- **Pembatas kode:** aturan di `ChatController::systemPrompt()` (pemanggilan penyedia ada di `app/Services/ChatProvider.php`) melarang mengarang fitur dan nasihat hukum, keuangan, atau medis.
+  Model bahasa tetap bisa keliru, karena itu widget mencantumkan "jawabannya bisa keliru".
+- **Pengujian:** tes di `tests/Feature/ChatTest.php` memakai `Http::fake` (tidak butuh kunci). Panggilan ke API Gemini/Claude sungguhan
+  perlu dicoba sendiri dengan kunci Anda.

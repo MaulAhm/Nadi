@@ -26,7 +26,7 @@ RUN npm install --no-audit --no-fund && npm run build
 
 # ---- 3. Runtime ----
 FROM dunglas/frankenphp:1-php8.4 AS runtime
-RUN install-php-extensions pdo_sqlite gd zip intl opcache \
+RUN install-php-extensions pdo_sqlite pdo_pgsql gd zip intl opcache \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 WORKDIR /app
 COPY --from=app /build/app /app

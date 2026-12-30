@@ -9,6 +9,9 @@ return [
     'status_good_min' => 75,
     'status_fair_min' => 50,
 
+    // Kata sandi akun admin awal (hanya dipakai saat akun dibuat pertama kali)
+    'admin_password' => env('NADI_ADMIN_PASSWORD'),
+
     // Tampilkan peringkat UMKM lain (nama usaha) di dashboard
     'show_ranking' => env('NADI_SHOW_RANKING', true),
 
@@ -26,6 +29,25 @@ return [
         'predict_url' => env('N8N_PREDICT_URL'),
         'secret' => env('N8N_WEBHOOK_SECRET'),
         'timeout' => 10,
+    ],
+
+    // Asisten AI pemandu penggunaan Nadi (memanggil API model bahasa langsung dari Laravel).
+    // provider: 'gemini' (ada paket gratis) atau 'anthropic' (Claude, berbayar).
+    'chatbot' => [
+        'provider' => env('CHATBOT_PROVIDER', 'gemini'),
+        'gemini' => [
+            'api_key' => env('GEMINI_API_KEY'),
+            'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+            'max_tokens' => 1500, // model Gemini memakai sebagian token untuk "berpikir"
+        ],
+        'anthropic' => [
+            'api_key' => env('ANTHROPIC_API_KEY'),
+            'model' => env('CHATBOT_MODEL', 'claude-haiku-5-5'),
+            'max_tokens' => 600,
+        ],
+        'timeout' => 30,
+        'max_message_chars' => 500,
+        'history_limit' => 10,
     ],
 
     'industries' => [1 => 'Makanan dan Minuman (F&B)', 2 => 'Fashion', 3 => 'Wholesale & Retail'],

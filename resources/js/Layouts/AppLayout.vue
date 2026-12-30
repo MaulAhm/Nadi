@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import Logo from '../Components/Logo.vue';
+import ChatWidget from '../Components/ChatWidget.vue';
 
 const page = usePage();
 const auth = computed(() => page.props.auth);
@@ -47,4 +48,6 @@ const logout = () => router.post('/keluar');
     </div>
 
     <main><slot /></main>
+
+    <ChatWidget v-if="auth" />
 </template>

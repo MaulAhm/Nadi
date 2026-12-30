@@ -9,3 +9,4 @@
 /database/*.sqlite
 /storage/logs/*
 .DS_Store
+.phpunit.result.cache
