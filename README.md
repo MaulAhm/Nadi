@@ -180,11 +180,18 @@ setelah impor: aktifkan **Header Auth** di node Webhook (nama header `X-Nadi-Sec
 Railway tidak lagi gratis penuh (kredit uji sekali, lalu kredit bulanan kecil). Bila tetap dipakai: `railway.toml` sudah ada,
 tambah Volume di `/data` dan pakai `DB_CONNECTION=sqlite`, `DB_DATABASE=/data/database.sqlite`, atau arahkan ke Neon seperti di atas.
 
+### Dockerfile
+
+Dockerfile hanya 2 tahap (aset Vue, lalu runtime PHP), karena SnapDeploy paket gratis membatasi maksimal 2 tahap.
+Repo ini sudah proyek Laravel lengkap, jadi `composer install` memakai `composer.lock` langsung tanpa membuat rangka baru.
+
 ### Status
 
-Dockerfile (termasuk driver `pdo_pgsql` yang baru ditambahkan) belum pernah dibangun di lingkungan pembuatan karena tidak ada
-Docker di sana. Aplikasi dan seeder sudah diuji di PostgreSQL 16 dan SQLite lewat tes otomatis. Bila build di Render gagal,
-kirim log-nya.
+Dockerfile belum pernah dibangun dengan Docker di lingkungan pembuatan (tidak ada Docker di sana). Yang sudah diuji terpisah:
+tahap aset (`npm run build` dari file yang disalin saja), pemeriksaan kebutuhan ekstensi PHP dari `composer.lock`,
+`composer install --no-dev`, `package:discover`, `migrate`, `db:seed`, dan `config:cache` pada salinan bersih proyek, serta
+seluruh tes di SQLite dan PostgreSQL 16. Bagian yang belum teruji: perintah `install-php-extensions @composer` dan
+unduhan image dasar. Bila build gagal, kirim log-nya.
 
 ## Landing page dan desain baru
 
